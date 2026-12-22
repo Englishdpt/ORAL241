@@ -25,7 +25,7 @@ export default function Study() {
   },[id,session,load,isImage]);
   useEffect(()=>{
     const needsImageUpdate=text?.kind==="image"&&text.analysis_version!=="bac-a2-v1";
-    const needsTextAnalysis=text?.kind!=="image"&&(!Array.isArray(text?.analysis)||text.analysis.length===0);
+    const needsTextAnalysis=text?.kind!=="image"&&(text?.analysis_version!=="text-a2-b1-v1"||!Array.isArray(text?.analysis)||text.analysis.length!==5);
     if(text&&text!==false&&text.owner_id===session?.user?.id&&(needsImageUpdate||needsTextAnalysis)&&!started.current){
       started.current=true;generate();
     }
@@ -42,9 +42,9 @@ export default function Study() {
       <div className="tabs">{tabs.map(([k,l])=><button key={k} className={tab===k?"on":""} onClick={()=>setTab(k)}>{l}</button>)}</div>
       {tab==="text"&&(isImage?<div className="card"><img src={text.image} alt={text.title||"Iconographic document"} style={{display:"block",width:"100%",maxHeight:560,objectFit:"contain",borderRadius:12}}/><p className="hint">Look carefully. First, say only what you can see.</p></div>:<Practice key="text" textId={id} mode="text" content={text.body}/>)}
       {tab==="analysis"&&<details className="card method" open={isImage}><summary>📋 {isImage?"Official BAC image method · 5 steps":"BAC text method · 5 steps"}</summary>{(isImage?IMAGE_METHOD:METHOD).map(m=><div key={m.title}><h4>{m.title}</h4><ul>{m.items.map((it,k)=><li key={k}>{it}</li>)}</ul></div>)}</details>}
-      {tab==="analysis"&&((isImage&&text.analysis_version!=="bac-a2-v1")||!Array.isArray(text.analysis)||text.analysis.length===0)
+      {tab==="analysis"&&((isImage&&text.analysis_version!=="bac-a2-v1")||(!isImage&&text.analysis_version!=="text-a2-b1-v1")||!Array.isArray(text.analysis)||text.analysis.length!==5)
         ? <div className="card">{gen==="busy"?<p className="busy"><span className="spinner"/>{isImage?"Preparing a short A2 BAC commentary…":"Analysing the text…"} </p>:<><p className="muted">{gen||"The analysis is not ready yet."}</p><button onClick={generate}>🔄 Try again</button></>}</div>
-        : tab==="analysis"&&<>{(text.analysis||[]).map((s,i)=><div className="card" key={i}><h4>{s.title}</h4><p>{s.content}</p></div>)}{analysisText&&<><h3>Practise your {isImage?"commentary":"analysis"}</h3><Practice key="analysis" textId={id} mode="analysis" content={analysisText}/></>}</>}
+        : tab==="analysis"&&<>{(text.analysis||[]).map((s,i)=><div className="card" key={i}><h4>{s.title}</h4>{s.structure&&s.summary?<><h5>Text structure</h5><p>{s.structure}</p><h5>Summary of the text</h5><p>{s.summary}</p></>:<p>{s.content}</p>}</div>)}{analysisText&&<><h3>Practise your {isImage?"commentary":"analysis"}</h3><Practice key="analysis" textId={id} mode="analysis" content={analysisText}/></>}</>}
       {tab==="vocab"&&<>{(text.vocabulary||[]).map((v,i)=><div className="card" key={i}><strong>{v.word}</strong> — {v.meaning}<br/><em className="muted">{v.example}</em></div>)}{quiz("vocab").map(e=><Quiz key={e.id} textId={id} kind="vocab" title={e.title} items={e.items}/>)}{!(text.vocabulary||[]).length&&!quiz("vocab").length&&<p className="muted">Useful words will appear after analysis.</p>}</>}
       {tab==="grammar"&&<>{(text.grammar_tips||[]).map((g,i)=><div className="card" key={i}><h4>💡 {g.title}</h4><p>{g.content}</p></div>)}{quiz("grammar").map(e=><Quiz key={e.id} textId={id} kind="grammar" title={e.title} items={e.items}/>)}{!(text.grammar_tips||[]).length&&!quiz("grammar").length&&<p className="muted">Grammar tips will appear after analysis.</p>}</>}
     </>
