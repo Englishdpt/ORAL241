@@ -30,7 +30,7 @@ export default function Study() {
       started.current=true;generate();
     }
   },[text,session,generate]);
-  const analysisText=useMemo(()=> (text?.analysis||[]).map(s=>`${(s.title||"").replace(/^\d+\.\s*/,"")}. ${s.content}`).join(" "),[text]);
+  const analysisText=useMemo(()=> (text?.analysis||[]).map(s=>s.structure&&s.summary?`Text structure. ${s.structure} Summary of the text. ${s.summary}`:`${(s.title||"").replace(/^\d+\.\s*/,"")}. ${s.content||""}`).join(" "),[text]);
   if(text===null)return <p className="muted center">Chargement…</p>;
   if(text===false)return <p className="center">Document not found. <Link to="/">Back</Link></p>;
   const tabs=isImage?IMAGE_TABS:TEXT_TABS;
