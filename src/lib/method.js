@@ -1,7 +1,7 @@
-// BAC text analysis methodology (unchanged).
+// BAC text analysis methodology: structure and summary are separate student tasks.
 export const METHOD = [
   { title: "1. Introduction", items: ["Give the title, author and source only when they are provided.", "Say what kind of text it is and give its main idea."] },
-  { title: "2. Summary", items: ["Give the main idea of each part.", "Answer: Who? Where? When? What? Why? How?"] },
+  { title: "2. Structure and Summary", items: ["TEXT STRUCTURE: Divide the text into 2 or 3 logical parts. Explain what each part does. Use First, Then and Finally.", "SUMMARY: In a separate paragraph, retell the main information in your own words. Answer: Who? Where? When? What? Why? How?", "Do not mix the organisation of the text with the events or ideas in the summary."] },
   { title: "3. Commentary", items: ["Choose one to three important points.", "Explain them with short quotations from the text."] },
   { title: "4. Evaluation", items: ["Give your opinion.", "Explain why you agree or disagree."] },
   { title: "5. Branching out", items: ["Connect the topic to life around you: home, school, city or country."] },
