@@ -9,7 +9,7 @@ const VERSION = "bac-a2-v1";
 const TITLES = ["1. Identification or Presentation","2. Description","3. Interpretation or Commentary","4. Evaluation","5. Branching out"];
 const TYPES: Record<string,string> = {photograph:"photograph",cartoon:"cartoon or drawing",advert:"advertisement",cover:"magazine cover or front page",other:"iconographic document"};
 
-const PROMPT = \`You are an English teacher helping French-speaking Gabonese Terminale students prepare for the English BAC oral exam.
+const PROMPT = `You are an English teacher helping French-speaking Gabonese Terminale students prepare for the English BAC oral exam.
 Follow ONLY this exact five-step iconographic-document method, in this order:
 1. Identification or Presentation
 2. Description
@@ -46,7 +46,7 @@ Return ONLY valid JSON with this exact structure:
 }
 Give exactly 4 useful vocabulary items, 2 grammar tips, 3 vocabulary questions and 3 grammar questions.
 Quiz questions must have exactly 3 choices and exactly one correct answer. The answer is the zero-based choice index.
-Keep all learning aids directly useful for this image and A2 students. No introduction, conclusion or extra sections.\`;
+Keep all learning aids directly useful for this image and A2 students. No introduction, conclusion or extra sections.`;
 
 const str = (v: unknown, max: number) => String(v ?? "").trim().slice(0,max);
 const countWords = (s: string) => (s.match(/\b[\w'-]+\b/g) || []).length;
@@ -80,7 +80,7 @@ async function generate(imageData:string,docType:string,title:string) {
  if(candidate?.finishReason==="MAX_TOKENS") throw Object.assign(new Error("Gemini output was cut off."),{status:422});
  const rawText=(candidate?.content?.parts??[]).filter((p:any)=>typeof p.text==="string"&&!p.thought).map((p:any)=>p.text).join("").trim();
  if(!rawText) throw Object.assign(new Error("Gemini returned an empty answer."),{status:422});
- return validate(JSON.parse(rawText.replace(/^\\x60\\x60\\x60(?:json)?\\s*|\\s*\\x60\\x60\\x60$/g,"").trim()));
+ return validate(JSON.parse(rawText.replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/g,"").trim()));
 }
 async function reserveUsage(userId:string,teacher:boolean) {
  const {data,error}=await admin.from("usage_log").select("user_id,units,at").eq("kind","ai").gte("at",new Date(Date.now()-86400000).toISOString()).limit(5000);
@@ -97,7 +97,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
  if(req.method!=="POST") return json({error:"Method not allowed."},405);
  if(!API_KEY) return json({error:"Image analysis is not enabled."},503);
- const token=(req.headers.get("Authorization")??"").replace(/^Bearer\\s+/i,"");
+ const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");
  const {data:auth,error:authError}=await admin.auth.getUser(token);
  if(authError||!auth?.user) return json({error:"Not authorised."},401);
  let body:any;try{body=await req.json();}catch{return json({error:"Invalid request."},400);}
