@@ -55,7 +55,7 @@ const SYSTEM_EXTRAS = `${HEAD}
 Exact shape: { "vocabulary": [ {"word":"...","meaning":"French translation","example":"short English sentence"} ], "grammar_tips": [ {"title":"...","content":"short clear explanation in simple English"} ], "vocab_quiz": [ {"q":"...","choices":["...","...","..."],"answer":0,"explain":"..."} ], "grammar_quiz": [ {"q":"...","choices":["...","...","..."],"answer":0,"explain":"..."} ] }
 "vocabulary": 8 to 12 useful words or expressions taken from the text, meaning in French.
 "grammar_tips": 2 to 4 points actually illustrated by the text (tenses, connectors, structures), each with an example from the text.
-"vocab_quiz" and "grammar_quiz": 5 questions each, 3 choices, "answer" is the zero-based index of the correct choice, exactly one correct answer, grounded in this text. "explain" is one short sentence.`;
+"vocab_quiz" and "grammar_quiz": 5 questions each, 3 choices, "answer" is the zero-based index of the correct choice, exactly one correct answer, grounded in this text. "explain" is one short sentence. Use clear English suitable for A2 and B1 learners: common words, short explanations and simple examples. Avoid academic terms and complex grammar. The French meaning may use normal French.`;
 
 class ModelError extends Error { status = 0; }
 
