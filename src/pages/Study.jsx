@@ -27,12 +27,13 @@ export default function Study() {
   },[id,session,load,isImage]);
   useEffect(()=>{
     const needsImageUpdate=text?.kind==="image"&&(text.analysis_version!==IMAGE_ANALYSIS_VERSION||!Array.isArray(text.analysis)||text.analysis.length!==5);
-    const needsTextAnalysis=text?.kind!=="image"&&(text?.analysis_version!==TEXT_ANALYSIS_VERSION||!Array.isArray(text?.analysis)||text.analysis.length!==5);
+    const hasTextAnalysis=Array.isArray(text?.analysis)&&text.analysis.length===5;
+    const needsTextAnalysis=text?.kind!=="image"&&(!hasTextAnalysis||(text?.source_layout!=="unknown"&&text?.analysis_version!==TEXT_ANALYSIS_VERSION));
     if(text&&text!==false&&text.owner_id===session?.user?.id&&(needsImageUpdate||needsTextAnalysis)&&!started.current){
       started.current=true;generate();
     }
   },[text,session,generate]);
-  const analysisText=useMemo(()=> (text?.analysis||[]).map(s=>s.structure&&s.summary?`Text structure. ${s.structure} Summary proper. ${s.summary}`:`${(s.title||"").replace(/^\d+\.\s*/,"")}. ${s.content||""}`).join(" "),[text]);
+  const analysisText=useMemo(()=> (text?.analysis||[]).map(s=>s.structure&&s.summary?`Text structure. ${text?.source_layout==="visual-lines"?s.structure:"The original visual line layout is unavailable. Re-import the original PDF or a clear photo to get reliable line references."} Summary proper. ${s.summary}`:`${(s.title||"").replace(/^\d+\.\s*/,"")}. ${s.content||""}`).join(" "),[text]);
   if(text===null)return <p className="muted center">Chargement…</p>;
   if(text===false)return <p className="center">Document not found. <Link to="/">Back</Link></p>;
   const tabs=isImage?IMAGE_TABS:TEXT_TABS;
@@ -48,7 +49,7 @@ export default function Study() {
           {Array.isArray(text.analysis)&&text.analysis.length===5 ? (
             <>
               {isImage&&gen==="busy"&&text.analysis_version!==IMAGE_ANALYSIS_VERSION&&<p className="muted">Updating the commentary. Your saved analysis remains available below.</p>}
-              {(text.analysis||[]).map((s,i)=><div className="card" key={i}><h4>{s.title}</h4>{s.structure&&s.summary?<><h5>Text structure</h5><p>{s.structure}</p><h5>Summary proper</h5><p>{s.summary}</p></>:<p>{s.content}</p>}</div>)}
+              {(text.analysis||[]).map((s,i)=><div className="card" key={i}><h4>{s.title}</h4>{s.structure&&s.summary?<><h5>Text structure</h5><p>{text.source_layout==="visual-lines"?s.structure:"The original page line layout was not preserved in this document. Re-import the original PDF or a clear photo to get reliable BAC line references."}</p><h5>Summary proper</h5><p>{s.summary}</p></>:<p>{s.content}</p>}</div>)}
               {analysisText&&<><h3>Practise your {isImage?"commentary":"analysis"}</h3><Practice key="analysis" textId={id} mode="analysis" content={analysisText}/></>}
               {gen&&gen!=="busy"&&<div className="card"><p className="muted">The saved analysis is still available, but its update failed: {gen}</p><button onClick={generate}>🔄 Retry update</button></div>}
             </>
