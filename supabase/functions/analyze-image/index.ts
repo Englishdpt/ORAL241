@@ -18,7 +18,7 @@ Follow ONLY this exact five-step iconographic-document method, in this order:
 5. Branching out
 
 LEVEL: CEFR A2. Use very common words and short, natural sentences a student can say aloud.
-For EACH step write exactly 2 sentences, 20 to 32 words in total, and no sentence longer than 14 words.
+For EACH step write exactly 2 short sentences, 18 to 36 words in total. Keep each sentence simple and normally under 18 words.
 Use simple present or present continuous. Avoid academic words, idioms, complex grammar and long explanations.
 
 STEP RULES:
@@ -52,30 +52,39 @@ const str = (v: unknown, max: number) => String(v ?? "").trim().slice(0,max);
 const countWords = (s: string) => (s.match(/\b[\w'-]+\b/g) || []).length;
 const sentences = (s: string) => s.split(/[.!?]+/).map(x => x.trim()).filter(Boolean);
 function validate(raw: any) {
- if (!raw || !Array.isArray(raw.analysis) || raw.analysis.length !== 5) throw new Error("The five BAC steps are missing.");
+ if (!raw || !Array.isArray(raw.analysis) || raw.analysis.length !== 5) throw Object.assign(new Error("The five BAC steps are missing."),{status:422});
  const analysis = raw.analysis.map((step: any,i: number) => {
   const content = str(step?.content,450), parts = sentences(content);
-  if (parts.length !== 2 || countWords(content)<20 || countWords(content)>32 || parts.some(p=>countWords(p)>14)) throw new Error("The commentary does not meet the A2 length rules.");
+  if (parts.length !== 2 || countWords(content)<18 || countWords(content)>36 || parts.some(p=>countWords(p)>18)) throw Object.assign(new Error("The commentary does not meet the A2 length rules."),{status:422});
   return {title:TITLES[i],content};
  });
  const vocabulary = (Array.isArray(raw.vocabulary)?raw.vocabulary:[]).slice(0,4).map((v:any)=>({word:str(v?.word,50),meaning:str(v?.meaning,80),example:str(v?.example,110)}));
- if (vocabulary.length!==4 || vocabulary.some((v:any)=>!v.word||!v.meaning||!v.example)) throw new Error("A2 vocabulary is incomplete.");
+ if (vocabulary.length!==4 || vocabulary.some((v:any)=>!v.word||!v.meaning||!v.example)) throw Object.assign(new Error("A2 vocabulary is incomplete."),{status:422});
  const grammar = (Array.isArray(raw.grammar_tips)?raw.grammar_tips:[]).slice(0,2).map((g:any)=>({title:str(g?.title,60),content:str(g?.content,180)}));
- if (grammar.length!==2 || grammar.some((g:any)=>!g.title||!g.content)) throw new Error("A2 grammar tips are incomplete.");
+ if (grammar.length!==2 || grammar.some((g:any)=>!g.title||!g.content)) throw Object.assign(new Error("A2 grammar tips are incomplete."),{status:422});
  const makeQuiz = (items:any) => (Array.isArray(items)?items:[]).slice(0,3).map((q:any)=>({q:str(q?.q,180),choices:Array.isArray(q?.choices)?q.choices.slice(0,3).map((c:any)=>str(c,90)):[],answer:Number.isInteger(q?.answer)?q.answer:-1,explain:str(q?.explain,180)})).filter((q:any)=>q.q&&q.choices.length===3&&q.choices.every(Boolean)&&q.answer>=0&&q.answer<3&&q.explain);
  return {analysis,vocabulary,grammar,vocabQuiz:makeQuiz(raw.vocab_quiz),grammarQuiz:makeQuiz(raw.grammar_quiz)};
 }
 async function generate(imageData:string,docType:string,title:string) {
  const match=/^data:(image\/jpeg);base64,([\s\S]+)$/.exec(imageData);
  if(!match) throw Object.assign(new Error("Unsupported image format."),{status:422});
- const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(MODEL)+":generateContent",{
-  method:"POST",headers:{"x-goog-api-key":API_KEY!,"content-type":"application/json"},signal:AbortSignal.timeout(24000),
-  body:JSON.stringify({systemInstruction:{parts:[{text:PROMPT}]},contents:[{role:"user",parts:[
-   {inlineData:{mimeType:match[1],data:match[2]}},
-   {text:"Document type selected by the student: "+(TYPES[docType]||TYPES.other)+". Student title, if supplied: "+(title||"not supplied")+". Analyse this image for the BAC oral exam. Follow the exact JSON format and A2 rules."}
-  ]}],generationConfig:{responseMimeType:"application/json",temperature:0.1,maxOutputTokens:1800}})
- });
- if(!response.ok){const detail=await response.text();console.error("Gemini image request",response.status,detail.slice(0,250));throw Object.assign(new Error("Gemini request failed."),{status:response.status});}
+ const models=[...new Set([MODEL,"gemini-3.5-flash"])];
+ let response:Response|undefined;
+ for(let i=0;i<models.length;i++){
+  response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(models[i])+":generateContent",{
+   method:"POST",headers:{"x-goog-api-key":API_KEY!,"content-type":"application/json"},signal:AbortSignal.timeout(24000),
+   body:JSON.stringify({systemInstruction:{parts:[{text:PROMPT}]},contents:[{role:"user",parts:[
+    {inlineData:{mimeType:match[1],data:match[2]}},
+    {text:"Document type selected by the student: "+(TYPES[docType]||TYPES.other)+". Student title, if supplied: "+(title||"not supplied")+". Analyse this image for the BAC oral exam. Follow the exact JSON format and A2 rules."}
+   ]}],generationConfig:{responseMimeType:"application/json",temperature:0.1,maxOutputTokens:1800}})
+  });
+  if(response.ok)break;
+  const detail=await response.text();
+  console.error("Gemini image request",models[i],response.status,detail.slice(0,250));
+  if(response.status!==503||i===models.length-1)throw Object.assign(new Error("Gemini request failed."),{status:response.status});
+  console.warn("Gemini model unavailable; trying the backup model.");
+ }
+ if(!response?.ok)throw Object.assign(new Error("Gemini request failed."),{status:503});
  const payload=await response.json(),candidate=payload.candidates?.[0];
  if(candidate?.finishReason==="MAX_TOKENS") throw Object.assign(new Error("Gemini output was cut off."),{status:422});
  const rawText=(candidate?.content?.parts??[]).filter((p:any)=>typeof p.text==="string"&&!p.thought).map((p:any)=>p.text).join("").trim();
