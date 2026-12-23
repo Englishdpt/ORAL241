@@ -1,7 +1,13 @@
 // BAC text analysis methodology: structure and summary are separate student tasks.
 export const METHOD = [
   { title: "1. Introduction", items: ["Give the title, author and source only when they are provided.", "Say what kind of text it is and give its main idea."] },
-  { title: "2. Structure and Summary", items: ["TEXT STRUCTURE: Divide the text into 2 or 3 logical parts. Explain what each part does. Use First, Then and Finally.", "SUMMARY: In a separate paragraph, retell the main information in your own words. Answer: Who? Where? When? What? Why? How?", "Do not mix the organisation of the text with the events or ideas in the summary."] },
+  { title: "2. Structure and Summary", items: [
+    "TEXT STRUCTURE: Start by saying: “This text can be divided into two/three parts.”",
+    "For each part, give its line range and its main idea: “The first part goes from line X down to line Y. It is about…” Then do the same for the second and third parts.",
+    "Use the line numbers printed in the text. If the text has no reliable line numbers, refer to its paragraphs or quote the exact first and last words of each part. Never invent line numbers.",
+    "SUMMARY PROPER: In a separate paragraph, reuse and connect the main ideas of all the parts to summarise the whole text in your own words.",
+    "Do not mix the part-by-part structure with the summary proper."
+  ] },
   { title: "3. Commentary", items: ["Choose one to three important points.", "Explain them with short quotations from the text."] },
   { title: "4. Evaluation", items: ["Give your opinion.", "Explain why you agree or disagree."] },
   { title: "5. Branching out", items: ["Connect the topic to life around you: home, school, city or country."] },
