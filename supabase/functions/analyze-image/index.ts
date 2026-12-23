@@ -35,9 +35,9 @@ Return ONLY valid JSON with this exact structure:
  "analysis":[
   {"title":"1. Identification or Presentation","content":"a clear, complete explanation in natural English"},
   {"title":"2. Description","content":"a clear, complete explanation in natural English"},
-  {"title":"3. Interpretation or Commentary","content":"exactly two short sentences"},
-  {"title":"4. Evaluation","content":"exactly two short sentences"},
-  {"title":"5. Branching out","content":"exactly two short sentences"}
+  {"title":"3. Interpretation or Commentary","content":"a clear, complete explanation in natural English"},
+  {"title":"4. Evaluation","content":"a clear, complete explanation in natural English"},
+  {"title":"5. Branching out","content":"a clear, complete explanation in natural English"}
  ],
  "vocabulary":[{"word":"...","meaning":"French meaning","example":"clear English example suitable for A2-B2 learners"}],
  "grammar_tips":[{"title":"...","content":"clear explanation and example suitable for A2-B2 learners"}],
