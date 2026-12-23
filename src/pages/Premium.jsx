@@ -29,6 +29,7 @@ export default function Premium() {
   const [ledger, setLedger] = useState([]);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [sourceLayout, setSourceLayout] = useState("unknown");
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [qty, setQty] = useState(1);
@@ -49,9 +50,19 @@ export default function Premium() {
   async function onFiles(e) {
     const files = Array.from(e.target.files || []); e.target.value = "";
     if (!files.length) return;
-    setErr(""); setNote(""); const notes = [], parts = [];
-    try { for (const f of files) { const t = await readFileToText(f, { token: session.access_token, onProgress: setBusy, notes }); if (t) parts.push(t.trim()); } }
+    setErr(""); setNote(""); const notes = [], parts = [], layouts = [];
+    try {
+      for (const f of files) {
+        const result = await readFileToText(f, { token: session.access_token, onProgress: setBusy, notes });
+        if (result?.text) { parts.push(result.text.trim()); layouts.push(result.sourceLayout || "unknown"); }
+      }
+    }
     catch (x) { setBusy(""); setErr(/Crédit/i.test(x.message) ? "Crédit insuffisant. Achetez des crédits via WhatsApp." : x.message); return; }
+    const layout = layouts.length && layouts.every((x) => x === "visual-lines") ? "visual-lines"
+      : layouts.length && layouts.every((x) => x === "paragraphs") ? "paragraphs"
+      : layouts.length && layouts.every((x) => x === layouts[0]) ? layouts[0] : "mixed";
+    setSourceLayout(layout);
+    if (layout === "paragraphs") notes.push("Ce fichier Word conserve les paragraphes, mais pas les lignes visuelles de la page. Pour obtenir les références de lignes du BAC, importez le PDF ou une photo nette de la page.");
     const { text, cut } = fitLimit(parts.join("\n\n"));
     if (cut) notes.push("Le texte était trop long : il a été raccourci à environ 8 000 caractères.");
     if (!title && files[0]) setTitle(files[0].name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, 80));
@@ -78,7 +89,7 @@ export default function Premium() {
 
   async function save() {
     setErr(""); setBusy("Enregistrement…");
-    const { data, error } = await supabase.rpc("add_uploaded_text", { p_title: title, p_body: body });
+    const { data, error } = await supabase.rpc("add_uploaded_text", { p_title: title, p_body: body, p_source_layout: sourceLayout });
     setBusy("");
     if (error) return setErr(/no credit/i.test(error.message) ? "Crédit insuffisant. Achetez des crédits via WhatsApp." : "Texte trop court ou erreur. Vérifiez le texte.");
     await refreshProfile(); nav(`/text/${data}`);
@@ -119,7 +130,7 @@ export default function Premium() {
             <label className="btn">📎 Fichier<input type="file" accept="image/*,application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,.txt" multiple hidden onChange={onFiles}/></label>
             <label className="btn ghost">📷 Photo d’un texte<input type="file" accept="image/*" capture="environment" hidden onChange={onFiles}/></label>
           </div>
-          <p className="hint">PDF, Word, photo ou texte. Le texte est lu, puis l’élève peut le corriger avant l’enregistrement. Gardez les numéros de lignes visibles et les retours à la ligne du document : ils aident à repérer les parties du texte.</p>
+          <p className="hint">PDF, Word, photo ou texte. Le texte est lu, puis l’élève peut le corriger avant l’enregistrement. Pour obtenir les vraies références de lignes du BAC, importez de préférence le PDF original ou une photo nette de la page.</p>
           {body&&<><label>Titre du texte<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Titre"/></label><label>Texte<textarea rows={8} value={body} onChange={e=>setBody(e.target.value)}/></label><p className="hint">{body.length.toLocaleString("fr-FR")} / 8 000 caractères</p></>}
           {note&&<p className="warn">{note}</p>}
           <button onClick={save} disabled={!canSave} style={{width:"100%"}}>{credits<1?"1 crédit nécessaire":"Enregistrer le texte · 1 crédit"}</button>
