@@ -5,7 +5,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const admin = createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
 const API_KEY = Deno.env.get("GEMINI_API_KEY");
 const MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
-const VERSION = "bac-a2-b2-v2";
+const VERSION = "bac-a2-b2-v3";
 const TITLES = ["1. Identification or Presentation","2. Description","3. Interpretation or Commentary","4. Evaluation","5. Branching out"];
 const TYPES: Record<string,string> = {photograph:"photograph",cartoon:"cartoon or drawing",advert:"advertisement",cover:"magazine cover or front page",other:"iconographic document"};
 
@@ -34,7 +34,7 @@ Return ONLY valid JSON with this exact structure:
 {
  "analysis":[
   {"title":"1. Identification or Presentation","content":"a clear, complete explanation in natural English"},
-  {"title":"2. Description","content":"exactly two short sentences"},
+  {"title":"2. Description","content":"a clear, complete explanation in natural English"},
   {"title":"3. Interpretation or Commentary","content":"exactly two short sentences"},
   {"title":"4. Evaluation","content":"exactly two short sentences"},
   {"title":"5. Branching out","content":"exactly two short sentences"}
@@ -49,8 +49,6 @@ Quiz questions must have exactly 3 choices and exactly one correct answer. The a
 Keep all learning aids directly useful for this image and understandable to A2-B2 students. No introduction, conclusion or extra sections.`;
 
 const str = (v: unknown, max: number) => String(v ?? "").trim().slice(0,max);
-const countWords = (s: string) => (s.match(/\b[\w'-]+\b/g) || []).length;
-const sentences = (s: string) => s.split(/[.!?]+/).map(x => x.trim()).filter(Boolean);
 function validate(raw: any) {
  if (!raw || !Array.isArray(raw.analysis) || raw.analysis.length !== 5) throw Object.assign(new Error("The five BAC steps are missing."),{status:422});
  const analysis = raw.analysis.map((step: any,i: number) => {
@@ -75,7 +73,7 @@ async function generate(imageData:string,docType:string,title:string) {
    method:"POST",headers:{"x-goog-api-key":API_KEY!,"content-type":"application/json"},signal:AbortSignal.timeout(24000),
    body:JSON.stringify({systemInstruction:{parts:[{text:PROMPT}]},contents:[{role:"user",parts:[
     {inlineData:{mimeType:match[1],data:match[2]}},
-    {text:"Document type selected by the student: "+(TYPES[docType]||TYPES.other)+". Student title, if supplied: "+(title||"not supplied")+". Analyse this image for the BAC oral exam. Follow the exact JSON format and A2 rules."}
+    {text:"Document type selected by the student: "+(TYPES[docType]||TYPES.other)+". Student title, if supplied: "+(title||"not supplied")+". Analyse this image for the BAC oral exam. Follow the exact JSON format and A2-B2 rules."}
    ]}],generationConfig:{responseMimeType:"application/json",temperature:0.1,maxOutputTokens:1800}})
   });
   if(response.ok)break;
