@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import { METHOD } from "../lib/method";
 import { vocabToText, vocabFromText, tipsToText, tipsFromText, quizToText, quizFromText } from "../lib/textFormat";
 
-const blank = () => ({ id: null, title: "", series: "", body: "", steps: METHOD.map(() => ""), vocab: "", tips: "", quizVocab: "", quizGrammar: "" });
+const blank = () => ({ id: null, title: "", series: "", body: "", steps: METHOD.map(() => ""), summary: "", vocab: "", tips: "", quizVocab: "", quizGrammar: "" });
 
 export default function TextEditor() {
   const [list, setList] = useState([]);
@@ -26,7 +26,8 @@ export default function TextEditor() {
     setMsg("");
     setForm({
       id, title: t.title, series: t.series.join(", "), body: t.body,
-      steps: METHOD.map((_, i) => t.analysis[i]?.content || ""),
+      steps: METHOD.map((_, i) => i === 1 ? (t.analysis[i]?.structure || "") : (t.analysis[i]?.content || "")),
+      summary: t.analysis[1]?.summary || "",
       vocab: vocabToText(t.vocabulary), tips: tipsToText(t.grammar_tips),
       quizVocab: quizToText(items("vocab")), quizGrammar: quizToText(items("grammar")),
     });
@@ -38,7 +39,10 @@ export default function TextEditor() {
     const row = {
       title: form.title.trim(), body: form.body.trim(),
       series: form.series.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean),
-      analysis: METHOD.map((m, i) => ({ title: m.title, content: form.steps[i].trim() })).filter((s) => s.content),
+      analysis: METHOD.map((m, i) => i === 1
+        ? ({ title: m.title, structure: form.steps[i].trim(), summary: form.summary.trim() })
+        : ({ title: m.title, content: form.steps[i].trim() }))
+        .filter((s, i) => i === 1 ? Boolean(s.structure && s.summary) : Boolean(s.content)),
       vocabulary: vocabFromText(form.vocab), grammar_tips: tipsFromText(form.tips),
     };
     const q = form.id ? supabase.from("texts").update(row).eq("id", form.id) : supabase.from("texts").insert(row);
@@ -72,9 +76,18 @@ export default function TextEditor() {
       <div className="card">
         <h3>Analyse (méthode en 5 étapes)</h3>
         {METHOD.map((m, i) => (
-          <label key={m.title}>{m.title}
-            <textarea rows={4} value={form.steps[i]} onChange={(e) => setForm({ ...form, steps: form.steps.map((s, k) => (k === i ? e.target.value : s)) })} />
-          </label>
+          i === 1
+            ? <div key={m.title}>
+                <label>{m.title} — Text structure
+                  <textarea rows={4} value={form.steps[i]} onChange={(e) => setForm({ ...form, steps: form.steps.map((s, k) => (k === i ? e.target.value : s)) })} />
+                </label>
+                <label>Summary proper
+                  <textarea rows={5} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} />
+                </label>
+              </div>
+            : <label key={m.title}>{m.title}
+                <textarea rows={4} value={form.steps[i]} onChange={(e) => setForm({ ...form, steps: form.steps.map((s, k) => (k === i ? e.target.value : s)) })} />
+              </label>
         ))}
       </div>
       <div className="card">
