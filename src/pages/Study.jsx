@@ -9,6 +9,7 @@ import { METHOD, IMAGE_METHOD } from "../lib/method";
 const TEXT_TABS = [["text","📖 Texte"],["analysis","🧠 Analyse"],["vocab","🔤 Mots"],["grammar","✏️ Grammaire"]];
 const IMAGE_TABS = [["text","🖼️ Document"],["analysis","🧠 Commentaire"],["vocab","🔤 Expressions"],["grammar","✏️ Structures"]];
 const IMAGE_ANALYSIS_VERSION = "bac-a2-b2-v3";
+const TEXT_ANALYSIS_VERSION = "text-a2-b1-v2";
 export default function Study() {
   const { id } = useParams();
   const [text,setText]=useState(null),[exos,setExos]=useState([]),[tab,setTab]=useState("text");
@@ -26,12 +27,12 @@ export default function Study() {
   },[id,session,load,isImage]);
   useEffect(()=>{
     const needsImageUpdate=text?.kind==="image"&&(text.analysis_version!==IMAGE_ANALYSIS_VERSION||!Array.isArray(text.analysis)||text.analysis.length!==5);
-    const needsTextAnalysis=text?.kind!=="image"&&(text?.analysis_version!=="text-a2-b1-v1"||!Array.isArray(text?.analysis)||text.analysis.length!==5);
+    const needsTextAnalysis=text?.kind!=="image"&&(text?.analysis_version!==TEXT_ANALYSIS_VERSION||!Array.isArray(text?.analysis)||text.analysis.length!==5);
     if(text&&text!==false&&text.owner_id===session?.user?.id&&(needsImageUpdate||needsTextAnalysis)&&!started.current){
       started.current=true;generate();
     }
   },[text,session,generate]);
-  const analysisText=useMemo(()=> (text?.analysis||[]).map(s=>s.structure&&s.summary?`Text structure. ${s.structure} Summary of the text. ${s.summary}`:`${(s.title||"").replace(/^\d+\.\s*/,"")}. ${s.content||""}`).join(" "),[text]);
+  const analysisText=useMemo(()=> (text?.analysis||[]).map(s=>s.structure&&s.summary?`Text structure. ${s.structure} Summary proper. ${s.summary}`:`${(s.title||"").replace(/^\d+\.\s*/,"")}. ${s.content||""}`).join(" "),[text]);
   if(text===null)return <p className="muted center">Chargement…</p>;
   if(text===false)return <p className="center">Document not found. <Link to="/">Back</Link></p>;
   const tabs=isImage?IMAGE_TABS:TEXT_TABS;
@@ -47,7 +48,7 @@ export default function Study() {
           {Array.isArray(text.analysis)&&text.analysis.length===5 ? (
             <>
               {isImage&&gen==="busy"&&text.analysis_version!==IMAGE_ANALYSIS_VERSION&&<p className="muted">Updating the commentary. Your saved analysis remains available below.</p>}
-              {(text.analysis||[]).map((s,i)=><div className="card" key={i}><h4>{s.title}</h4>{s.structure&&s.summary?<><h5>Text structure</h5><p>{s.structure}</p><h5>Summary of the text</h5><p>{s.summary}</p></>:<p>{s.content}</p>}</div>)}
+              {(text.analysis||[]).map((s,i)=><div className="card" key={i}><h4>{s.title}</h4>{s.structure&&s.summary?<><h5>Text structure</h5><p>{s.structure}</p><h5>Summary proper</h5><p>{s.summary}</p></>:<p>{s.content}</p>}</div>)}
               {analysisText&&<><h3>Practise your {isImage?"commentary":"analysis"}</h3><Practice key="analysis" textId={id} mode="analysis" content={analysisText}/></>}
               {gen&&gen!=="busy"&&<div className="card"><p className="muted">The saved analysis is still available, but its update failed: {gen}</p><button onClick={generate}>🔄 Retry update</button></div>}
             </>
