@@ -47,7 +47,7 @@ IMPORTANT: Step 2 MUST contain TWO SEPARATE FIELDS. Never combine the structure 
   "The first part goes from line X down to line Y. It is about ..."
   "The second part goes from line X down to line Y. It is about ..."
   "The third part goes from line X down to line Y. It is about ..."
-  Give the main idea of each part in ONE clear sentence. Use the actual printed line numbers when they are present in the source. If the source has unnumbered hard line breaks that clearly preserve the original line layout (not paragraph separators or screen wrapping), count those original lines from the beginning. Never count lines created only by screen wrapping. If the source layout is not preserved, state clearly that exact line references cannot be verified from the imported text. Do NOT invent line numbers and do NOT substitute paragraph numbers. Never say "paragraph one down to paragraph one". Use linking words such as First, Then and Finally. Do NOT retell the whole text in this field.
+  Give the main idea of each part in ONE clear sentence. Use the actual printed line numbers when they are present in the source. If the input contains [VISUAL LINE n] markers, use those exact visual line numbers when printed numbering is absent. The markers are made from the original PDF/photo layout; do not guess or renumber them. Never count lines created only by screen wrapping. If the source layout is not preserved, state clearly that exact line references cannot be verified from the imported text. Do NOT invent line numbers and do NOT substitute paragraph numbers. Never say "paragraph one down to paragraph one". Use linking words such as First, Then and Finally. Do NOT retell the whole text in this field.
 - "summary": write the SUMMARY PROPER in a separate paragraph. Reuse and connect the main ideas identified in each part to retell the whole text in your own words. Include the key people or actors, situation, main events or arguments, and result. Make it a clear, connected and neutral summary. Do NOT mention line ranges, list the parts again, analyse style, or give an opinion.
 3. Commentary: choose 1 or 2 important aspects (people, situation, actions, ideas, tone or language). Explain them with short exact quotations when useful. Explain what they show.
 4. Evaluation: say what is useful or interesting about the text, then give a simple personal opinion and a reason.
@@ -186,6 +186,13 @@ Deno.serve(async (req) => {
     return json({ error: "Le service d'analyse est indisponible. Réessayez plus tard." }, 502);
   }
 
+  const rawStructure = String(out?.analysis?.[1]?.structure || "");
+  if (layout === "visual-lines") {
+    const ranges = rawStructure.match(/from\\s+line\\s+\\d+\\s+(?:down\\s+to|to)\\s+line\\s+\\d+/gi) || [];
+    if (ranges.length < 2 || /paragraph\\s+(?:one|two|three|\\d+)/i.test(rawStructure)) {
+      return json({ error: "The original lines could not be read clearly enough to give reliable BAC line references. Please upload a clearer photo or the original PDF." }, 422);
+    }
+  }
   const analysis = (Array.isArray(out.analysis) ? out.analysis : []).slice(0, 5)
     .map((s: any, i: number) => i === 1
       ? { title: "2. Structure and Summary", structure: str(s?.structure, 1800), summary: str(s?.summary, 2200) }
