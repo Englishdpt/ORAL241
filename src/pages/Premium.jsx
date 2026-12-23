@@ -119,7 +119,7 @@ export default function Premium() {
             <label className="btn">📎 Fichier<input type="file" accept="image/*,application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,.txt" multiple hidden onChange={onFiles}/></label>
             <label className="btn ghost">📷 Photo d’un texte<input type="file" accept="image/*" capture="environment" hidden onChange={onFiles}/></label>
           </div>
-          <p className="hint">PDF, Word, photo ou texte. Le texte est lu, puis l’élève peut le corriger avant l’enregistrement.</p>
+          <p className="hint">PDF, Word, photo ou texte. Le texte est lu, puis l’élève peut le corriger avant l’enregistrement. Gardez les numéros de lignes visibles et les retours à la ligne du document : ils aident à repérer les parties du texte.</p>
           {body&&<><label>Titre du texte<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Titre"/></label><label>Texte<textarea rows={8} value={body} onChange={e=>setBody(e.target.value)}/></label><p className="hint">{body.length.toLocaleString("fr-FR")} / 8 000 caractères</p></>}
           {note&&<p className="warn">{note}</p>}
           <button onClick={save} disabled={!canSave} style={{width:"100%"}}>{credits<1?"1 crédit nécessaire":"Enregistrer le texte · 1 crédit"}</button>
