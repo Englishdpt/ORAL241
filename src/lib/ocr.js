@@ -81,25 +81,12 @@ function binarizedVersion(canvas) {
   return writeGray(canvas, ctx, img, out);
 }
 
-// Tidy raw OCR output: drop junk lines, join broken words and lines into paragraphs.
+// Preserve OCR line rows. Joining them would destroy BAC line references.
 function clean(data) {
-  const lines = (data.lines?.length ? data.lines : [])
-    .filter((l) => {
-      const t = l.text.trim();
-      const letters = (t.match(/[A-Za-z]/g) || []).length;
-      return t.length > 0 && l.confidence >= 45 && letters >= Math.ceil(t.length * 0.5);
-    })
-    .map((l) => l.text.trim());
-  const raw = lines.length ? lines.join("\n") : data.text;
-  return raw
-    .replace(/-\n(?=[a-z])/g, "")          // hyphenated line breaks
-    .replace(/\n{2,}/g, "\u0000")           // keep paragraph breaks
-    .replace(/\n/g, " ")
-    .replace(/\u0000/g, "\n\n")
-    .replace(/\|/g, "I")                    // classic OCR confusion
-    .replace(/[ \t]{2,}/g, " ")
-    .replace(/\s+([,.;:!?])/g, "$1")
-    .trim();
+  const lines = (data.lines?.length ? data.lines : String(data.text || "").split("\n"))
+    .map((line) => String(line.text ?? line).replace(/\r/g, "").trimEnd())
+    .filter((line) => line.trim().length > 0);
+  return lines.join("\n").trim();
 }
 
 export async function readPhoto(file, onProgress = () => {}) {
