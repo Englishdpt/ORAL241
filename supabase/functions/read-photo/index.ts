@@ -15,14 +15,17 @@ const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY");
 const MODELS = [Deno.env.get("GEMINI_MODEL"), "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash"].filter(Boolean) as string[];
 
 const SYSTEM = `You are a precise OCR engine for photos of school textbook pages.
-Transcribe the English text visible in the image exactly as written.
-- Keep paragraph breaks as blank lines; join the lines of one paragraph into a single line.
-- Remove hyphenation at line ends and rebuild the whole words.
+Transcribe the English text visible in the image exactly as written, preserving the original visual line layout.
+- Put EACH printed text line on its own line in the transcription. Do not join several printed lines into a paragraph.
+- Preserve every printed line number in the left or right margin. Attach that number to the corresponding text line when it is on the same horizontal level. Never omit line numbers.
+- Preserve paragraph breaks as blank lines, and preserve page breaks as a blank line.
+- Keep a hyphen at the end of a printed line when it is visible. Do not join two printed lines into one.
 - Do not translate, correct, summarise, explain or add anything.
 - If a title is clearly present, write it first on its own line.
-- Skip page numbers, running headers and footers, line numbers, margin notes, and instructions or exercises written in French.
-- If a word is unreadable, make the most likely reading from context rather than inventing text.
+- Skip page numbers, running headers and footers, but NEVER skip line numbers printed beside the text.
+- If a word is unreadable, mark it as [unclear]; do not guess.
 - If there is no readable English text, return an empty string.
+Output the text line by line, in normal reading order.
 Output ONLY the transcribed text, with no comments and no markdown.`;
 
 async function ocr(image: string, mime: string) {
