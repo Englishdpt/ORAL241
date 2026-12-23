@@ -67,11 +67,11 @@ function tidyPdfText(items) {
     let out = "", prev = null;
     for (const f of row.fragments) {
       const gap = prev ? f.x - (prev.x + prev.width) : 0;
-      const addSpace = Boolean(prev && (gap > Math.max(1.2, Math.min(prev.size, f.size) * 0.12) || /\\s$/.test(prev.text) || /^\\s/.test(f.text)));
+      const addSpace = Boolean(prev && (gap > Math.max(1.2, Math.min(prev.size, f.size) * 0.12) || /\s$/.test(prev.text) || /^\s/.test(f.text)));
       out += (addSpace && out && !out.endsWith(" ") ? " " : "") + f.text;
       prev = f;
     }
-    return out.replace(/[ \\t]+/g, " ").trim();
+    return out.replace(/[ \t]+/g, " ").trim();
   }).filter(Boolean).join("\n");
 }
 
