@@ -188,8 +188,8 @@ Deno.serve(async (req) => {
 
   const rawStructure = String(out?.analysis?.[1]?.structure || "");
   if (layout === "visual-lines") {
-    const ranges = rawStructure.match(/from\\s+line\\s+\\d+\\s+(?:down\\s+to|to)\\s+line\\s+\\d+/gi) || [];
-    if (ranges.length < 2 || /paragraph\\s+(?:one|two|three|\\d+)/i.test(rawStructure)) {
+    const ranges = rawStructure.match(/from\s+line\s+\d+\s+(?:down\s+to|to)\s+line\s+\d+/gi) || [];
+    if (ranges.length < 2 || /paragraph\s+(?:one|two|three|\d+)/i.test(rawStructure)) {
       return json({ error: "The original lines could not be read clearly enough to give reliable BAC line references. Please upload a clearer photo or the original PDF." }, 422);
     }
   }
