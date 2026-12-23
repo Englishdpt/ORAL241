@@ -9,7 +9,7 @@ import { METHOD, IMAGE_METHOD } from "../lib/method";
 const TEXT_TABS = [["text","📖 Texte"],["analysis","🧠 Analyse"],["vocab","🔤 Mots"],["grammar","✏️ Grammaire"]];
 const IMAGE_TABS = [["text","🖼️ Document"],["analysis","🧠 Commentaire"],["vocab","🔤 Expressions"],["grammar","✏️ Structures"]];
 const IMAGE_ANALYSIS_VERSION = "bac-a2-b2-v3";
-const TEXT_ANALYSIS_VERSION = "text-a2-b1-v2";
+const TEXT_ANALYSIS_VERSION = "text-a2-b1-v3";
 export default function Study() {
   const { id } = useParams();
   const [text,setText]=useState(null),[exos,setExos]=useState([]),[tab,setTab]=useState("text");
