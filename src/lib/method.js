@@ -4,7 +4,7 @@ export const METHOD = [
   { title: "2. Structure and Summary", items: [
     "TEXT STRUCTURE: Start by saying: “This text can be divided into two/three parts.”",
     "For each part, give its line range and its main idea: “The first part goes from line X down to line Y. It is about…” Then do the same for the second and third parts.",
-    "Use the line numbers printed in the text. If the source has no printed line numbers or preserved original line breaks, refer to its paragraphs or quote the exact first and last words of each part. Never invent line numbers.",
+    "Use printed line numbers when available. If they are not printed, use the original visual lines preserved from the uploaded PDF or photo. Never use paragraph numbers as line references. If the original visual line layout was not preserved, ask for the original PDF or a clear photo instead of guessing.",
     "SUMMARY PROPER: In a separate paragraph, reuse and connect the main ideas of all the parts to summarise the whole text in your own words.",
     "Do not mix the part-by-part structure with the summary proper."
   ] },
