@@ -40,19 +40,39 @@ async function readDocx(file) {
   return String(value || "").replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
-// PDF text arrives line by line: rebuild words cut at line ends and paragraphs.
-function tidyPdfText(raw) {
-  const lines = raw.split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
-  if (!lines.length) return "";
-  const max = Math.max(...lines.map((l) => l.length));
-  let out = "", prev = "";
-  for (const line of lines) {
-    if (!out) out = line;
-    else if (out.endsWith("-") && /^[a-z]/.test(line)) out = out.slice(0, -1) + line;
-    else out += (prev.length < max * 0.6 && /[.!?”"']$/.test(prev) ? "\n\n" : " ") + line;
-    prev = line;
+// Rebuild visual text rows from PDF.js coordinates. One newline represents one printed row.
+function tidyPdfText(items) {
+  const fragments = (items || []).filter((it) => String(it.str || "").trim()).map((it) => {
+    const tr = Array.isArray(it.transform) ? it.transform : null;
+    return { text: String(it.str || "").trim(), x: tr ? Number(tr[4]) : NaN, y: tr ? Number(tr[5]) : NaN,
+      size: tr ? Math.max(4, Math.hypot(Number(tr[0]), Number(tr[1]))) : 10, width: Number(it.width) || 0, hasEOL: Boolean(it.hasEOL) };
+  });
+  if (!fragments.length) return "";
+  if (fragments.some((f) => !Number.isFinite(f.x) || !Number.isFinite(f.y))) {
+    const rows = []; let row = "";
+    for (const f of fragments) { row += (row && !row.endsWith(" ") ? " " : "") + f.text; if (f.hasEOL) { rows.push(row.trim()); row = ""; } }
+    if (row.trim()) rows.push(row.trim());
+    return rows.join("\n");
   }
-  return out;
+  fragments.sort((a, b) => b.y - a.y || a.x - b.x);
+  const rows = [];
+  for (const f of fragments) {
+    const tolerance = Math.max(1.5, f.size * 0.32);
+    let row = rows.find((r) => Math.abs(r.y - f.y) <= Math.max(tolerance, r.tolerance));
+    if (!row) { row = { y: f.y, tolerance, fragments: [] }; rows.push(row); }
+    row.fragments.push(f);
+  }
+  return rows.map((row) => {
+    row.fragments.sort((a, b) => a.x - b.x);
+    let out = "", prev = null;
+    for (const f of row.fragments) {
+      const gap = prev ? f.x - (prev.x + prev.width) : 0;
+      const addSpace = Boolean(prev && (gap > Math.max(1.2, Math.min(prev.size, f.size) * 0.12) || /\\s$/.test(prev.text) || /^\\s/.test(f.text)));
+      out += (addSpace && out && !out.endsWith(" ") ? " " : "") + f.text;
+      prev = f;
+    }
+    return out.replace(/[ \\t]+/g, " ").trim();
+  }).filter(Boolean).join("\n");
 }
 
 async function pageToJpegBase64(page) {
@@ -77,8 +97,7 @@ async function readPdf(file, token, onProgress, notes) {
     onProgress(`PDF : page ${n}/${pages}…`);
     const page = await pdf.getPage(n);
     const content = await page.getTextContent();
-    const raw = content.items.map((it) => it.str + (it.hasEOL ? "\n" : " ")).join("");
-    const text = tidyPdfText(raw);
+    const text = tidyPdfText(content.items);
     if (text.replace(/[^A-Za-z]/g, "").length >= 30) { parts.push(text); }
     else {                                      // scanned page: read it like a photo
       onProgress(`PDF scanné : lecture IA de la page ${n}/${pages}… (10 à 30 s)`);
@@ -95,7 +114,7 @@ export async function readFileToText(file, { token, onProgress = () => {}, notes
   if (file.size > MAX_BYTES) throw new Error(`« ${file.name} » est trop lourd (15 Mo maximum).`);
   const name = file.name.toLowerCase();
   if (file.type === "application/pdf" || name.endsWith(".pdf")) {
-    try { return await readPdf(file, token, onProgress, notes); }
+    try { return { text: await readPdf(file, token, onProgress, notes), sourceLayout: "visual-lines" }; }
     catch (e) {
       if (/Crédit/i.test(e.message)) throw e;
       throw new Error("Impossible de lire ce PDF. Essayez une photo de la page.");
@@ -103,13 +122,13 @@ export async function readFileToText(file, { token, onProgress = () => {}, notes
   }
   if (file.type.startsWith("image/")) {
     onProgress("Lecture de la photo par l'IA… (10 à 30 secondes)");
-    try { return await readPhotoAI(file, token); }
+    try { return { text: await readPhotoAI(file, token), sourceLayout: "visual-lines" }; }
     catch (e) {
       if (/Crédit/i.test(e.message)) throw e;
-      return await readPhoto(file, (pct) => onProgress(`Lecture simplifiée… ${pct}%`));
+      return { text: await readPhoto(file, (pct) => onProgress(`Lecture simplifiée… ${pct}%`)), sourceLayout: "visual-lines" };
     }
   }
-  if (file.type === "text/plain" || name.endsWith(".txt")) return (await file.text()).trim();
+  if (file.type === "text/plain" || name.endsWith(".txt")) return { text: (await file.text()).trim(), sourceLayout: "visual-lines" };
   if (name.endsWith(".docx") || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
     onProgress("Lecture du fichier Word…");
     let text;
@@ -117,7 +136,7 @@ export async function readFileToText(file, { token, onProgress = () => {}, notes
     catch { throw new Error("Impossible de lire ce fichier Word. Enregistrez-le en PDF puis importez-le."); }
     if (text.length < 20)
       throw new Error("Ce fichier Word ne contient pas de texte lisible (peut-être des images). Enregistrez-le en PDF puis importez-le.");
-    return text;
+    return { text, sourceLayout: "paragraphs" };
   }
   if (name.endsWith(".doc"))
     throw new Error("L'ancien format .doc n'est pas pris en charge : ouvrez le fichier dans Word et enregistrez-le en .docx ou en PDF.");
