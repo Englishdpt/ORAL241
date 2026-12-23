@@ -26,7 +26,7 @@ export default function TextEditor() {
     setMsg("");
     setForm({
       id, title: t.title, series: t.series.join(", "), body: t.body,
-      steps: METHOD.map((_, i) => i === 1 ? (t.analysis[i]?.structure || "") : (t.analysis[i]?.content || "")),
+      steps: METHOD.map((_, i) => i === 1 ? (t.analysis[i]?.structure || t.analysis[i]?.content || "") : (t.analysis[i]?.content || "")),
       summary: t.analysis[1]?.summary || "",
       vocab: vocabToText(t.vocabulary), tips: tipsToText(t.grammar_tips),
       quizVocab: quizToText(items("vocab")), quizGrammar: quizToText(items("grammar")),
@@ -79,10 +79,10 @@ export default function TextEditor() {
           i === 1
             ? <div key={m.title}>
                 <label>{m.title} — Text structure
-                  <textarea rows={4} value={form.steps[i]} onChange={(e) => setForm({ ...form, steps: form.steps.map((s, k) => (k === i ? e.target.value : s)) })} />
+                  <textarea rows={4} value={form.steps[i]} required onChange={(e) => setForm({ ...form, steps: form.steps.map((s, k) => (k === i ? e.target.value : s)) })} />
                 </label>
                 <label>Summary proper
-                  <textarea rows={5} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} />
+                  <textarea rows={5} value={form.summary} required onChange={(e) => setForm({ ...form, summary: e.target.value })} />
                 </label>
               </div>
             : <label key={m.title}>{m.title}
